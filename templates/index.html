@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-16"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Not Defteri</title>
+
+  <style>
+    /* ListBox sağda sabit */
+    #listBox {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 350px;
+      height: 600px;
+    }
+
+    /* Animasyonlu gizleme/gösterme */
+    #notesList li {
+      transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.3s ease, margin 0.3s ease, padding 0.3s ease;
+      overflow: hidden;
+    }
+
+    .hidden-note {
+      opacity: 0;
+      transform: translateY(-10px);
+      max-height: 0;
+      margin: 0;
+      padding: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center min-h-screen py-10">
+
+  <h1 class="text-3xl font-bold mb-6">🗒️ Not Defteri</h1>
+
+  <!-- Sol taraf form -->
+  <div class="bg-gray-800 p-6 rounded-2xl shadow-lg w-full max-w-md mb-6">
+    <form id="noteForm" class="flex flex-col gap-3">
+      <input id="noteTitle" type="text" placeholder="Başlık" class="p-2 rounded bg-gray-700 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+      <textarea id="noteContent" placeholder="İçerik" class="p-2 rounded bg-gray-700 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
+      <input id="noteCat" type="text" placeholder="Kategori" class="p-2 rounded bg-gray-700 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+      <button type="submit" class="bg-blue-600 hover:bg-blue-700 transition rounded py-2 font-semibold">Not Ekle</button>
+    </form>
+  </div>
+
+  <!-- ListBox sağda -->
+  <div id="listBox" class="bg-gray-800 p-4 rounded-2xl shadow-lg flex flex-col">
+    <!-- Arama input -->
+    <input id="searchInput" type="text" placeholder="Ara..." 
+      class="p-2 rounded mb-3 border border-gray-600 bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+    <!-- Notlar listesi -->
+    <ul id="notesList" class="space-y-4 overflow-y-auto flex-1"></ul>
+  </div>
+
+  <script>
+    const searchInput = document.getElementById("searchInput");
+    const noteList = document.getElementById("notesList");
+    const apiUrl = "http://127.0.0.1:5000/notes"; // Flask API adresin
+
+    // Live Search
+    searchInput.addEventListener('input', () => {
+      const query = searchInput.value.toLowerCase();
+      const items = noteList.querySelectorAll("li div h2");
+
+      items.forEach(h2 => {
+        const li = h2.closest('li');
+        if (h2.textContent.toLowerCase().includes(query)) {
+          li.classList.remove("hidden-note");
+        } else {
+          li.classList.add("hidden-note");
+        }
+      });
+    });
+
+    // Notları listeleme
+    async function loadNotes() {
+      const res = await fetch(apiUrl);
+      const notes = await res.json();
+      noteList.innerHTML = "";
+
+      notes.forEach(note => {
+        const li = document.createElement("li");
+        li.className = "bg-gray-700 p-4 rounded-xl shadow flex justify-between items-center transition-all";
+        
+        li.innerHTML = `
+          <div>
+            <h2 class="text-lg font-semibold">${note.title}</h2>
+            <p class="text-gray-400">${note.content}</p>
+            <p class="text-sm font-normal">${note.kategori}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editNote(${note.id})" class="text-yellow-400 hover:text-yellow-600">Düzenle</button>
+            <button onclick="deleteNote(${note.id})" class="text-red-500 hover:text-red-700">Sil</button>
+          </div>
+        `;
+        noteList.appendChild(li);
+      });
+    }
+
+    // Yeni not ekleme
+    document.getElementById("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("noteTitle").value;
+      const content = document.getElementById("noteContent").value;
+      const kategori = document.getElementById("noteCat").value;
+
+      await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content, kategori })
+      });
+
+      e.target.reset();
+      loadNotes();
+    });
+
+    // Not silme
+    async function deleteNote(id) {
+      await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+      loadNotes();
+    }
+
+    // Notu düzenleye yönlendirme
+    async function editNote(id) {
+      window.location.href = `edit?id=${id}`;
+    }
+
+    loadNotes();
+  </script>
+</body>
+</html>

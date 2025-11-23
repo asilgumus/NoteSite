@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-16"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Not Düzenle</title>
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center min-h-screen py-10">
+
+  <h1 class="text-3xl font-bold mb-6">✏️ Not Düzenle</h1>
+
+  <div class="bg-gray-800 p-6 rounded-2xl shadow-lg w-full max-w-md">
+    <form id="editForm" class="flex flex-col gap-3">
+      <input id="editTitle" type="text" placeholder="Başlık" class="p-2 rounded bg-gray-700 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+      <textarea id="editContent" placeholder="İçerik" class="p-2 rounded bg-gray-700 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
+      <textarea id="editCat" placeholder="İçerik" class="p-2 rounded bg-gray-700 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
+      
+      <button type="submit" class="bg-green-600 hover:bg-green-700 transition rounded py-2 font-semibold">Onayla</button>
+    </form>
+  </div>
+
+  <script>
+    // URL’den id parametresini al
+    const params = new URLSearchParams(window.location.search);
+    const noteId = parseInt(params.get("id"));
+const apiUrl = `http://127.0.0.1:5000/notes-change/${noteId}`;
+
+
+    // Sayfa açıldığında notu çek ve formu doldur
+    async function loadNote() {
+      const res = await fetch("http://127.0.0.1:5000/notes");
+      const notes = await res.json();
+      const note = notes.find(n => n.id == noteId);
+      if(note){
+        document.getElementById("editTitle").value = note.title;
+        document.getElementById("editContent").value = note.content;
+        document.getElementById("editCat").value = note.kategori;
+
+      }
+    }
+
+    loadNote();
+
+    // Düzenlemeyi kaydet
+    document.getElementById("editForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("editTitle").value;
+      const content = document.getElementById("editContent").value;
+      const kategori = document.getElementById("editCat").value;
+
+      await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content, kategori })
+      });
+
+      alert("Not başarıyla güncellendi!");
+      window.location.href = "/";
+    });
+  </script>
+</body>
+</html>
